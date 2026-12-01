@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ghost Dodge — built from one prompt</title>
+<style>
+  body { margin: 0; background: #0d0b12; color: #fff; font-family: system-ui, sans-serif;
+         display: flex; flex-direction: column; align-items: center; justify-content: center;
+         height: 100vh; }
+  h1 { margin: 0 0 8px; font-size: 28px; }
+  h1 span { color: #c41c83; }
+  p { margin: 0 0 12px; color: #9a93a8; }
+  canvas { background: #171226; border: 3px solid #c41c83; border-radius: 12px; }
+  #score { font-size: 20px; margin-top: 10px; }
+  #score b { color: #ffd23f; }
+</style>
+</head>
+<body>
+<h1>GHOST <span>DODGE</span></h1>
+<p>One prompt built this. Arrow keys or A/D to move — dodge the falling stars.</p>
+<canvas id="game" width="640" height="420"></canvas>
+<div id="score">SCORE <b>0</b> — survive as long as you can</div>
+<script>
+// Ghost Dodge: a tiny browser game built from one prompt.
+// Prompt: "Build me a tiny browser game: a ghost dodges falling stars —
+// arrow keys to move, score goes up every second you survive."
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+const ghost = { x: 320, y: 350, r: 22, vx: 0 };
+let stars = [];
+let score = 0, over = false, start = Date.now();
+const keys = {};
+addEventListener('keydown', e => { keys[e.key] = true; if (over && e.key === ' ') reset(); });
+addEventListener('keyup', e => { keys[e.key] = false; });
+function reset() {
+  stars = []; score = 0; over = false; start = Date.now();
+  ghost.x = 320;
+}
+function spawnStar() {
+  stars.push({ x: 20 + Math.random() * 600, y: -12, r: 7 + Math.random() * 7,
+               speed: 2 + Math.random() * 2.5 });
+}
+function drawGhost() {
+  ctx.fillStyle = '#ffffff';
+  ctx.beginPath();
+  ctx.arc(ghost.x, ghost.y, ghost.r, Math.PI, 0);
+  ctx.lineTo(ghost.x + ghost.r, ghost.y + ghost.r);
+  ctx.lineTo(ghost.x + ghost.r / 2, ghost.y + ghost.r - 8);
+  ctx.lineTo(ghost.x, ghost.y + ghost.r);
+  ctx.lineTo(ghost.x - ghost.r / 2, ghost.y + ghost.r - 8);
+  ctx.lineTo(ghost.x - ghost.r, ghost.y + ghost.r);
+  ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#191419';
+  ctx.beginPath(); ctx.arc(ghost.x - 8, ghost.y - 4, 3.5, 0, 7); ctx.fill();
+  ctx.beginPath(); ctx.arc(ghost.x + 8, ghost.y - 4, 3.5, 0, 7); ctx.fill();
+}
+function tick() {
+  ctx.clearRect(0, 0, 640, 420);
+  if (!over) {
+    if (keys.ArrowLeft || keys.a) ghost.x -= 6;
+    if (keys.ArrowRight || keys.d) ghost.x += 6;
+    ghost.x = Math.max(24, Math.min(616, ghost.x));
+    if (Math.random() < 0.05) spawnStar();
+    score = Math.floor((Date.now() - start) / 1000);
+  }
+  for (const s of stars) {
+    if (!over) s.y += s.speed;
+    ctx.fillStyle = '#ffd23f';
+    ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, 7); ctx.fill();
+    const dx = s.x - ghost.x, dy = s.y - ghost.y;
+    if (!over && Math.hypot(dx, dy) < s.r + ghost.r - 4) over = true;
+  }
+  stars = stars.filter(s => s.y < 440);
+  drawGhost();
+  document.querySelector('#score').innerHTML = over
+    ? `GAME OVER — SCORE <b>${score}</b> — press SPACE to play again`
+    : `SCORE <b>${score}</b> — survive as long as you can`;
+  requestAnimationFrame(tick);
+}
+tick();
+</script>
+</body>
+</html>
